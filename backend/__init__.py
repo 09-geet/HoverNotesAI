@@ -1,0 +1,1 @@
+"""HoverNotes AI backend package."""

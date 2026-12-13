@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HoverNotes AI – Local Edition (HoverBrain)</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo-dot"></span>
+      <div>
+        <h1>HoverNotes AI</h1>
+        <small>Local Edition • Powered by <strong>HoverBrain</strong></small>
+      </div>
+    </div>
+
+    <div class="search-wrap">
+      <input type="search" id="searchInput" placeholder="Search notes, topics, or OCR text..." />
+    </div>
+
+    <div class="top-actions">
+      <span id="healthBadge" class="badge badge-warn">Checking...</span>
+      <button id="toggleFloatingBtn" class="btn btn-secondary" title="Toggle Floating Notes Panel">Floating Panel</button>
+      <button id="themeToggleBtn" class="btn btn-secondary" title="Switch Dark/Light Theme">Theme</button>
+      <button id="settingsBtn" class="btn btn-secondary">Settings</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- Left Sidebar: Lecture History -->
+    <aside class="sidebar">
+      <div class="panel-header">
+        <h2>Lectures</h2>
+        <button id="newLectureBtn" class="btn btn-primary btn-sm">+ New</button>
+      </div>
+      <div id="lectureList" class="lecture-list"></div>
+
+      <div class="sidebar-footer">
+        <button id="exportMdBtn" class="btn btn-secondary btn-sm">Export MD</button>
+        <button id="exportPdfBtn" class="btn btn-secondary btn-sm">Export PDF</button>
+        <button id="backupBtn" class="btn btn-secondary btn-sm">Backup</button>
+      </div>
+    </aside>
+
+    <!-- Center: Video & Screenshot Capture -->
+    <section class="center-stage">
+      <div class="video-bar">
+        <input type="text" id="videoUrlInput" placeholder="Paste YouTube URL or load a local video file..." />
+        <button id="loadVideoUrlBtn" class="btn btn-primary btn-sm">Load URL</button>
+        <label class="btn btn-secondary btn-sm file-btn">
+          Local Video
+          <input type="file" id="localVideoInput" accept="video/*" hidden />
+        </label>
+      </div>
+
+      <div class="video-container" id="videoContainer">
+        <video id="localVideoPlayer" controls playsinline class="hidden"></video>
+        <video id="screenShareVideo" muted playsinline class="hidden"></video>
+        <iframe id="youtubePlayer" class="hidden" allow="autoplay; encrypted-media" allowfullscreen></iframe>
+        <div id="videoPlaceholder" class="video-placeholder">
+          <p>Load a local lecture video or YouTube URL above, or use <strong>Capture Screen/Tab</strong> for any platform.</p>
+        </div>
+      </div>
+
+      <div class="capture-toolbar">
+        <button id="insertTsBtn" class="btn btn-secondary btn-sm">Timestamp: <span id="currentTsLabel">00:00</span></button>
+        <button id="captureFrameBtn" class="btn btn-primary btn-sm">Capture Screenshot + OCR</button>
+        <button id="screenShareBtn" class="btn btn-secondary btn-sm">Capture Screen/Tab</button>
+        <button id="startSlideBtn" class="btn btn-primary btn-sm">Start Slide</button>
+        <span id="captureStatusText" class="badge badge-warn">No Stream</span>
+        <span id="slideDetectStatus" class="badge badge-ok hidden">Slide Detection Active</span>
+        <label class="toggle-inline">
+          <input type="checkbox" id="autoSlideToggle" />
+          Auto Screenshot
+        </label>
+        <select id="sensitivitySelect" title="Slide Detection Sensitivity" style="padding:4px 6px;border-radius:6px;background:var(--surface-2);color:var(--text);border:1px solid var(--border);font-size:0.78rem;">
+          <option value="low">Sensitivity: Low</option>
+          <option value="medium" selected>Sensitivity: Medium</option>
+          <option value="high">Sensitivity: High</option>
+        </select>
+      </div>
+
+      <!-- Screenshots Strip -->
+      <div class="screenshots-section">
+        <div class="panel-header">
+          <h3>Captured Screenshots & OCR</h3>
+          <small id="screenshotMeta">0 captured</small>
+        </div>
+        <div id="screenshotGrid" class="screenshot-grid"></div>
+      </div>
+    </section>
+
+    <!-- Right: HoverBrain AI Assistant -->
+    <aside class="ai-panel">
+      <div class="panel-header">
+        <h2>HoverBrain AI</h2>
+        <select id="aiModeSelect" title="AI Task Mode">
+          <option value="chat">General Chat</option>
+          <option value="summarize">Summarize Lecture</option>
+          <option value="topic_notes">Topic-wise Notes</option>
+          <option value="exam_notes">Exam-Oriented Notes</option>
+          <option value="explain_code">Explain Code</option>
+        </select>
+      </div>
+      <div id="chatMessages" class="chat-messages"></div>
+      <div class="chat-input-area">
+        <textarea id="chatInput" rows="2" placeholder="Ask HoverBrain in English, Hindi, or Hinglish..."></textarea>
+        <div class="chat-actions">
+          <button id="clearChatBtn" class="btn btn-secondary btn-sm">Clear</button>
+          <button id="sendChatBtn" class="btn btn-primary btn-sm">Send</button>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Floating & Resizable Notes Panel -->
+  <section id="floatingNotesPanel" class="floating-notes">
+    <div id="floatingHeader" class="floating-header">
+      <span>Floating Notes Editor</span>
+      <div class="floating-controls">
+        <button id="dockNotesBtn" class="btn-icon" title="Dock/Float">_</button>
+      </div>
+    </div>
+
+    <div class="notes-form">
+      <div class="notes-meta-row">
+        <input type="text" id="noteTitleInput" placeholder="Note title..." />
+        <input type="text" id="noteTopicInput" placeholder="Topic (e.g. Memory)" value="General" />
+        <button id="noteTsBtn" class="btn btn-secondary btn-sm" title="Sync current video timestamp">00:00</button>
+      </div>
+
+      <div class="md-toolbar">
+        <button data-md="**" title="Bold">B</button>
+        <button data-md="*" title="Italic">I</button>
+        <button data-md="## " title="Heading">H2</button>
+        <button data-md="- " title="Bullet">List</button>
+        <button data-md="```\n\n```" title="Code Block">Code</button>
+        <button id="togglePreviewBtn" class="btn-preview">Preview</button>
+      </div>
+
+      <textarea id="noteContentInput" rows="6" placeholder="Write Markdown notes here..."></textarea>
+      <div id="notePreviewPane" class="note-preview hidden"></div>
+
+      <div class="notes-save-row">
+        <input type="hidden" id="editingNoteId" value="" />
+        <button id="saveNoteBtn" class="btn btn-primary btn-sm">Save Note</button>
+        <button id="cancelEditBtn" class="btn btn-secondary btn-sm hidden">Cancel Edit</button>
+      </div>
+    </div>
+
+    <div id="notesList" class="notes-list"></div>
+  </section>
+
+  <!-- Settings Modal -->
+  <div id="settingsModal" class="modal hidden">
+    <div class="modal-content">
+      <div class="panel-header">
+        <h2>HoverBrain & App Settings</h2>
+        <button id="closeSettingsBtn" class="btn btn-secondary btn-sm">Close</button>
+      </div>
+      <div class="settings-body">
+        <p><strong>Active Model:</strong> <span id="settingsModelName">HoverBrain:latest</span></p>
+        <p><strong>Ollama Endpoint:</strong> <code>http://localhost:11434</code> (100% Offline)</p>
+        <label>
+          Custom System Prompt (optional):
+          <textarea id="customSystemPrompt" rows="4" placeholder="Leave blank to use default HoverBrain personality..."></textarea>
+        </label>
+        <label class="toggle-inline">
+          <input type="checkbox" id="skipDuplicatesToggle" checked />
+          Duplicate Screenshot Prevention (pHash)
+        </label>
+        <label class="toggle-inline">
+          Minimum Capture Interval (sec):
+          <input type="number" id="minIntervalInput" value="5" min="1" max="60" style="width:64px;padding:4px;border-radius:6px;background:var(--surface-2);color:var(--text);border:1px solid var(--border);" />
+        </label>
+        <label class="toggle-inline">
+          <input type="checkbox" id="runOcrToggle" checked />
+          Run local Windows OCR on captured screenshots
+        </label>
+        <div class="backup-restore-box">
+          <h4>Local Backups</h4>
+          <div id="backupList"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <canvas id="captureCanvas" class="hidden"></canvas>
+  <script src="/static/app.js"></script>
+</body>
+</html>
